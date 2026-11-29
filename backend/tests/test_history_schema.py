@@ -1,0 +1,76 @@
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from sqlalchemy import create_engine, delete, event, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from test_projects import payload
+
+from app.db import Base
+from app.models import Application, Project, User
+
+
+def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'migration.db').as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    backend = Path(__file__).resolve().parents[1]
+    config = Config(str(backend / "alembic.ini"))
+    config.set_main_option("script_location", str(backend / "migrations"))
+    command.upgrade(config, "0001")
+    engine = create_engine(url)
+
+    @event.listens_for(engine, "connect")
+    def foreign_keys(connection, _record):
+        connection.execute("PRAGMA foreign_keys=ON")
+
+    with Session(engine) as db:
+        owner = User(email="owner@example.com", password_hash="unused", role="ORGANIZER", name="O")
+        volunteer = User(email="v@example.com", password_hash="unused", role="VOLUNTEER", name="V")
+        db.add_all([owner, volunteer])
+        db.flush()
+        project = Project(**payload(starts_at=datetime(2027, 1, 1, tzinfo=UTC)), owner_id=owner.id)
+        db.add(project)
+        db.commit()
+        project_id, volunteer_id = project.id, volunteer.id
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
+    with Session(engine) as db:
+        assert db.get(Project, project_id).title == payload()["title"]
+        db.add(Application(project_id=project_id, volunteer_id=volunteer_id))
+        db.commit()
+        assert db.scalar(select(Application)).created_at is not None
+        for statement in (
+            delete(Project).where(Project.id == project_id),
+            delete(User).where(User.id == volunteer_id),
+        ):
+            with pytest.raises(IntegrityError):
+                db.execute(statement)
+                db.commit()
+            db.rollback()
+        for values in (
+            {"project_id": project_id, "volunteer_id": volunteer_id},
+            {"project_id": project_id + 100, "volunteer_id": volunteer_id},
+            {"project_id": project_id, "volunteer_id": volunteer_id + 100},
+        ):
+            db.add(Application(**values))
+            with pytest.raises(IntegrityError):
+                db.commit()
+            db.rollback()
+        application = db.scalar(select(Application))
+        application.status = "UNKNOWN"
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
+    command.downgrade(config, "0001")
+    with Session(engine) as db:
+        assert db.get(Project, project_id).title == payload()["title"]
+        assert db.get(User, volunteer_id).name == "V"
+    command.upgrade(config, "head")
+    engine.dispose()

@@ -2,12 +2,13 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Project, User
+from app.models import Application, Project, User
 from app.schemas import Category, ProjectInput, Status, StatusInput
 from app.security import claims, csrf_guard, get_db, organizer
-from app.services import change_status, ensure_editable
+from app.services import change_status, ensure_editable, has_applications
 
 router = APIRouter(tags=["projects"])
 
@@ -100,7 +101,20 @@ def project_detail(project_id: int, request: Request, db: Session = Depends(get_
             user_id = int(claims(request)["sub"])
         except HTTPException:
             user_id = None
-        if user_id != project.owner_id:
+        applicant = (
+            project.status == "ARCHIVED"
+            and user_id is not None
+            and db.scalar(
+                select(Application.id)
+                .where(
+                    Application.project_id == project.id,
+                    Application.volunteer_id == user_id,
+                )
+                .limit(1)
+            )
+            is not None
+        )
+        if user_id != project.owner_id and not applicant:
             raise HTTPException(404, "Проект не найден")
     return serialize(project)
 
@@ -145,15 +159,15 @@ def update_project(
     dependencies=[Depends(csrf_guard)],
     summary="Удалить собственный проект",
     description=(
-        "Безвозвратно удаляет черновик или опубликованный проект организатора. "
-        "Архивные проекты доступны только для чтения. "
+        "Безвозвратно удаляет собственный проект в любом статусе, если заявок нет. "
+        "Любая заявка, включая отменённую или отклонённую, запрещает удаление. "
         "Нужны cookie сессии и X-CSRF-Token из ответа входа или /api/auth/me."
     ),
     responses={
         401: {"description": "Требуется вход"},
         403: {"description": "Нет прав организатора или неверный CSRF-токен"},
         404: {"description": "Проект не найден или принадлежит другому организатору"},
-        409: {"description": "Архивный проект нельзя удалить"},
+        409: {"description": "Проект имеет заявки и не может быть удалён"},
     },
 )
 def delete_project(
@@ -162,9 +176,14 @@ def delete_project(
     db: Session = Depends(get_db),
 ):
     project = owned(project_id, user, db)
-    ensure_editable(project.status)
+    if has_applications(db, project.id):
+        raise HTTPException(409, "Нельзя удалить проект с заявками; используйте архивацию")
     db.delete(project)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Нельзя удалить проект со связанными заявками") from None
     return Response(status_code=204)
 
 
@@ -176,6 +195,11 @@ def transition(
     db: Session = Depends(get_db),
 ):
     project = owned(project_id, user, db)
+    ensure_editable(project.status)
+    if data.status == "DRAFT" and has_applications(db, project.id):
+        raise HTTPException(409, "Нельзя вернуть в черновик проект с заявками")
+    if data.status == "ARCHIVED" and has_applications(db, project.id, active_only=True):
+        raise HTTPException(409, "Сначала завершите обработку активных заявок")
     if data.status == "PUBLISHED":
         values = serialize(project)
         ProjectInput.model_validate({key: values[key] for key in ProjectInput.model_fields})
