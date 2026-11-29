@@ -23,6 +23,7 @@ def client():
 
         @event.listens_for(engine, "connect")
         def unicode_lower(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
             connection.create_function(
                 "lower", 1, lambda text: text.lower() if text is not None else None
             )

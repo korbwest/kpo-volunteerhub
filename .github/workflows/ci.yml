@@ -32,9 +32,11 @@ jobs:
         run: |
           if [ "$EVENT" = pull_request ]; then
             python scripts/check_commits.py --range "$BASE..$HEAD"
-          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             python scripts/check_commits.py --range "$BEFORE..HEAD"
           else
+            # After a force push, the previous tip may not exist in this checkout.
+            # Validate all reachable commits rather than skip the check.
             python scripts/check_commits.py --range HEAD
           fi
       - run: python -m unittest discover -s scripts/tests -v

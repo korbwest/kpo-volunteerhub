@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Project, User
+from app.models import Application, Project, User
 from app.schemas import ProfilePatch
 from app.security import (
     csrf_guard,
@@ -45,16 +45,22 @@ def update_profile(
     summary="Удалить собственный профиль",
     description=(
         "Безвозвратно удаляет аккаунт текущего пользователя и очищает cookie сессии. "
-        "Если у пользователя есть проекты (включая архивные), удаление запрещено. "
+        "Если у пользователя есть проекты (включая архивные) или заявки в любом статусе, "
+        "удаление запрещено. "
         "Нужны cookie сессии и X-CSRF-Token из ответа входа или /api/auth/me."
     ),
     responses={
         401: {"description": "Требуется вход"},
         403: {"description": "Неверный CSRF-токен или источник запроса"},
-        409: {"description": "У пользователя есть связанные проекты"},
+        409: {"description": "У пользователя есть связанные проекты или заявки"},
     },
 )
 def delete_profile(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if (
+        db.scalar(select(Application.id).where(Application.volunteer_id == user.id).limit(1))
+        is not None
+    ):
+        raise HTTPException(409, "Нельзя удалить профиль с заявками и историей участия")
     if db.scalar(select(Project.id).where(Project.owner_id == user.id).limit(1)) is not None:
         raise HTTPException(409, "Нельзя удалить профиль с проектами, включая архивные")
     db.delete(user)
