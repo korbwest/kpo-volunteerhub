@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { api, errorMessage } from "../api";
-import { Empty, Feedback } from "../components";
+import { Feedback } from "../components";
+import { MyApplications } from "../Applications";
 import { useSession } from "../session";
 import type { User } from "../types";
 import { Avatar } from "../Avatar";
@@ -135,14 +136,7 @@ export default function Profile() {
               </Link>
             </section>
           ) : (
-            <section className="panel">
-              <h2>Мой вклад</h2>
-              <Empty
-                title="История участия пока пуста"
-                text="Заявки, баллы, рейтинг и грейд появятся после подключения модуля участия."
-              />
-              <Link to="/">Найти проект</Link>
-            </section>
+            <MyApplications key={user.id} />
           )}
         </aside>
       </div>
