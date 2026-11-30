@@ -16,6 +16,7 @@ import {
 } from "../components";
 import { useSession } from "../session";
 import { Avatar } from "../Avatar";
+import { ProjectApplications } from "../Applications";
 
 export function Catalog({
   organizations = false,
@@ -184,9 +185,16 @@ export function ProjectDetail() {
               <Link to={`/organizations/${project.owner_id}`}>
                 Об организаторе
               </Link>
-              <p className="notice">
-                Подача заявок появится на следующем этапе развития сервиса.
-              </p>
+              {user?.role === "VOLUNTEER" ? (
+                <ProjectApplications
+                  key={`${user.id}-${project.id}`}
+                  project={project}
+                />
+              ) : !user ? (
+                <p className="notice">
+                  <Link to="/login">Войдите</Link>, чтобы подать заявку.
+                </p>
+              ) : null}
             </aside>
           </div>
         </>

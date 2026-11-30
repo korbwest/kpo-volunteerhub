@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, text
 
-from app.routes import auth, profiles, projects
+from app.routes import applications, auth, profiles, projects
 
 
 def create_app(engine=None, secret=None, origin=None):
@@ -35,6 +35,6 @@ def create_app(engine=None, secret=None, origin=None):
             connection.execute(text("SELECT 1"))
         return {"status": "ok"}
 
-    for router in (auth.router, profiles.router, projects.router):
+    for router in (auth.router, profiles.router, projects.router, applications.router):
         app.include_router(router, prefix="/api")
     return app

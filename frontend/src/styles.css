@@ -554,6 +554,21 @@ footer span {
     grid-template-columns: 1.6fr 1fr;
   }
 }
+.application-item {
+  padding: 20px 0;
+  border-bottom: 1px solid #e4e7e2;
+}
+.application-item:last-of-type {
+  margin-bottom: 20px;
+}
+.application-history {
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.application-details .actions {
+  flex-wrap: wrap;
+}
 @media (max-width: 700px) {
   main {
     padding: 25px 18px 50px;

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from test_projects import payload
 
 from app.db import Base
-from app.models import Application, Project, User
+from app.models import Application, ApplicationEvent, Project, User
 
 
 def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, monkeypatch):
@@ -38,14 +38,23 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
         db.commit()
         project_id, volunteer_id = project.id, volunteer.id
 
+    command.upgrade(config, "0002")
+    with Session(engine) as db:
+        db.add(Application(project_id=project_id, volunteer_id=volunteer_id, status="APPROVED"))
+        db.commit()
     command.upgrade(config, "head")
     with engine.connect() as connection:
         assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
     with Session(engine) as db:
         assert db.get(Project, project_id).title == payload()["title"]
-        db.add(Application(project_id=project_id, volunteer_id=volunteer_id))
-        db.commit()
-        assert db.scalar(select(Application)).created_at is not None
+        application = db.scalar(select(Application))
+        assert application.created_at is not None
+        initial_event = db.scalar(select(ApplicationEvent))
+        assert initial_event.application_id == application.id
+        assert initial_event.from_status is None
+        assert initial_event.to_status == "APPROVED"
+        assert initial_event.points_delta == 0
+        assert initial_event.created_at == application.created_at
         for statement in (
             delete(Project).where(Project.id == project_id),
             delete(User).where(User.id == volunteer_id),
@@ -68,6 +77,9 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
         with pytest.raises(IntegrityError):
             db.commit()
         db.rollback()
+    command.downgrade(config, "0002")
+    with Session(engine) as db:
+        assert db.scalar(select(Application)).status == "APPROVED"
     command.downgrade(config, "0001")
     with Session(engine) as db:
         assert db.get(Project, project_id).title == payload()["title"]

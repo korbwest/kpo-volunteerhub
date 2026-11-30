@@ -35,6 +35,38 @@ export interface Page<T> {
   page: number;
   page_size: number;
 }
+export type ApplicationStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "CANCELLED"
+  | "COMPLETED";
+export interface ApplicationEvent {
+  id: number;
+  from_status: ApplicationStatus | null;
+  to_status: ApplicationStatus;
+  points_delta: number;
+  created_at: string;
+}
+export interface Application {
+  id: number;
+  project_id: number;
+  status: ApplicationStatus;
+  created_at: string;
+  project: Pick<Project, "id" | "title" | "status" | "starts_at">;
+  history: ApplicationEvent[];
+}
+export interface ApplicationPage extends Page<Application> {
+  active_count: number;
+  limit: number;
+}
+export const applicationStatuses: Record<ApplicationStatus, string> = {
+  PENDING: "На рассмотрении",
+  APPROVED: "Одобрена",
+  REJECTED: "Отклонена",
+  CANCELLED: "Отменена",
+  COMPLETED: "Участие завершено",
+};
 export interface Session {
   user: User;
   csrf_token: string;
