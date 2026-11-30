@@ -46,6 +46,7 @@ export interface ApplicationEvent {
   from_status: ApplicationStatus | null;
   to_status: ApplicationStatus;
   points_delta: number;
+  comment: string;
   created_at: string;
 }
 export interface Application {
@@ -59,6 +60,18 @@ export interface Application {
 export interface ApplicationPage extends Page<Application> {
   active_count: number;
   limit: number;
+}
+export interface VolunteerProfile {
+  id: number;
+  name: string;
+  avatar_url: string;
+  city: string;
+  description: string;
+  skills: string;
+  interests: string;
+}
+export interface OrganizerApplication extends Application {
+  volunteer: Pick<VolunteerProfile, "id" | "name" | "avatar_url" | "city">;
 }
 export const applicationStatuses: Record<ApplicationStatus, string> = {
   PENDING: "На рассмотрении",
