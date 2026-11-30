@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
@@ -15,10 +14,10 @@ from app.application_services import (
     serialize_applications,
 )
 from app.models import Application, ApplicationEvent, Project, User
+from app.schemas import ApplicationStatus
 from app.security import csrf_guard, current_user, get_db
 
 router = APIRouter(tags=["applications"])
-ApplicationStatus = Literal["PENDING", "APPROVED", "REJECTED", "CANCELLED", "COMPLETED"]
 
 
 def volunteer(user: User = Depends(current_user)):

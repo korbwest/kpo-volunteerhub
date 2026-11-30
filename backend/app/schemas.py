@@ -15,10 +15,16 @@ from pydantic import (
 Role = Literal["VOLUNTEER", "ORGANIZER"]
 Status = Literal["DRAFT", "PUBLISHED", "ARCHIVED"]
 Category = Literal["ANIMALS", "ECOLOGY", "SOCIAL", "CULTURE", "EDUCATION"]
+ApplicationStatus = Literal["PENDING", "APPROVED", "REJECTED", "CANCELLED", "COMPLETED"]
 
 
 class Schema(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, from_attributes=True)
+
+
+class ApplicationDecision(Schema):
+    status: Literal["APPROVED", "REJECTED"]
+    comment: str = Field(min_length=1, max_length=2000)
 
 
 class Credentials(Schema):
