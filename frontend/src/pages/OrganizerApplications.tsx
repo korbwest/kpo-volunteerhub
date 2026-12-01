@@ -30,15 +30,24 @@ function DecisionCard({
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function decide(status: "APPROVED" | "REJECTED") {
-    if (busy || !comment.trim()) return;
+  const [rating, setRating] = useState("");
+  async function decide(status: "APPROVED" | "REJECTED" | "COMPLETED") {
+    const completing = status === "COMPLETED";
+    if (busy || (completing ? !rating : !comment.trim())) return;
     setBusy(true);
     setError("");
     try {
-      await api(`/applications/${application.id}/decision`, {
-        method: "POST",
-        body: JSON.stringify({ status, comment: comment.trim() }),
-      });
+      await api(
+        `/applications/${application.id}/${completing ? "complete" : "decision"}`,
+        {
+          method: "POST",
+          body: JSON.stringify(
+            completing
+              ? { rating: Number(rating), comment: comment.trim() }
+              : { status, comment: comment.trim() },
+          ),
+        },
+      );
       onDecision();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409)
@@ -79,6 +88,58 @@ function DecisionCard({
         Подана: {new Date(application.created_at).toLocaleString("ru-RU")}
       </p>
       <ApplicationHistory events={application.history} />
+      {application.status === "APPROVED" &&
+        application.project.status === "PUBLISHED" &&
+        (new Date(application.project.starts_at).getTime() <= Date.now() ? (
+          <div className="application-decision">
+            <div className="completion-fields">
+              <label>
+                Оценка волонтёру
+                <select
+                  value={rating}
+                  required
+                  disabled={busy}
+                  onChange={(event) => setRating(event.target.value)}
+                >
+                  <option value="">Выберите оценку</option>
+                  {Array.from({ length: 10 }, (_, index) => index + 1).map(
+                    (value) => (
+                      <option key={value} value={value}>
+                        {value} / 10
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+              <label>
+                Комментарий к выполнению (необязательно)
+                <textarea
+                  rows={2}
+                  maxLength={2000}
+                  value={comment}
+                  disabled={busy}
+                  onChange={(event) => setComment(event.target.value)}
+                />
+              </label>
+            </div>
+            <p className="muted">
+              Подтвердите выполненную работу. Оценка повлияет на рейтинг
+              волонтёра; изменить её после сохранения нельзя.
+            </p>
+            <div className="actions">
+              <button
+                disabled={busy || !rating}
+                onClick={() => decide("COMPLETED")}
+              >
+                {busy ? "Сохраняем…" : "Подтвердить выполнение"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="muted">
+            Подтверждение выполнения станет доступно после начала проекта.
+          </p>
+        ))}
       {application.status === "PENDING" &&
         application.project.status === "PUBLISHED" && (
           <div className="application-decision">

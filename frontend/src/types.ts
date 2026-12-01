@@ -46,6 +46,7 @@ export interface ApplicationEvent {
   from_status: ApplicationStatus | null;
   to_status: ApplicationStatus;
   points_delta: number;
+  rating: number | null;
   comment: string;
   created_at: string;
 }
@@ -60,6 +61,15 @@ export interface Application {
 export interface ApplicationPage extends Page<Application> {
   active_count: number;
   limit: number;
+}
+export interface VolunteerStats {
+  points: number;
+  completed_count: number;
+  average_rating: number | null;
+  rank: number | null;
+  rated_volunteers: number;
+  grade: number;
+  grade_name: string;
 }
 export interface VolunteerProfile {
   id: number;
