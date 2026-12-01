@@ -67,6 +67,7 @@ def serialize_applications(
                 "from_status": event.from_status,
                 "to_status": event.to_status,
                 "points_delta": event.points_delta,
+                "rating": event.rating,
                 "comment": event.comment,
                 "created_at": as_utc(event.created_at),
             }

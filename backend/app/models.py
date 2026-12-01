@@ -65,6 +65,9 @@ class ApplicationEvent(Base):
     __tablename__ = "application_events"
     __table_args__ = (
         CheckConstraint(
+            "rating IS NULL OR rating BETWEEN 1 AND 10", name="ck_application_events_rating"
+        ),
+        CheckConstraint(
             "to_status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'COMPLETED')",
             name="ck_application_events_to_status",
         ),
@@ -82,6 +85,7 @@ class ApplicationEvent(Base):
     from_status: Mapped[str | None] = mapped_column(String(16))
     to_status: Mapped[str] = mapped_column(String(16))
     points_delta: Mapped[int] = mapped_column(default=0)
+    rating: Mapped[int | None]
     comment: Mapped[str] = mapped_column(Text, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)

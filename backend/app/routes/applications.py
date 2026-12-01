@@ -14,6 +14,7 @@ from app.application_services import (
     serialize_applications,
 )
 from app.models import Application, ApplicationEvent, Project, User
+from app.rating_services import volunteer_statistics
 from app.schemas import ApplicationStatus
 from app.security import csrf_guard, current_user, get_db
 
@@ -24,6 +25,11 @@ def volunteer(user: User = Depends(current_user)):
     if user.role != "VOLUNTEER":
         raise HTTPException(403, "Действие доступно волонтёру")
     return user
+
+
+@router.get("/my/statistics")
+def my_statistics(user: User = Depends(volunteer), db: Session = Depends(get_db)):
+    return volunteer_statistics(db, user.id)
 
 
 @router.get("/my/applications")
@@ -121,12 +127,20 @@ def cancel(application_id: int, user: User = Depends(volunteer), db: Session = D
     if application.status == "CANCELLED":
         return serialize_applications(db, [application])[0]
     now = datetime.now(UTC)
+    points_delta = cancellation_delta(application.status, project.starts_at, now)
+    if application.status == "COMPLETED":
+        points_delta = -db.scalar(
+            select(func.coalesce(func.sum(ApplicationEvent.points_delta), 0)).where(
+                ApplicationEvent.application_id == application.id,
+                ApplicationEvent.to_status == "COMPLETED",
+            )
+        )
     db.add(
         ApplicationEvent(
             application_id=application.id,
             from_status=application.status,
             to_status="CANCELLED",
-            points_delta=cancellation_delta(application.status, project.starts_at, now),
+            points_delta=points_delta,
             created_at=now,
         )
     )
