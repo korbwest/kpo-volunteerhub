@@ -569,6 +569,72 @@ footer span {
 .application-details .actions {
   flex-wrap: wrap;
 }
+.organizer-application-list {
+  display: grid;
+  gap: 12px;
+}
+.organizer-application {
+  padding: 20px 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.applicant-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.applicant-heading .avatar {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 22px;
+}
+.applicant-info {
+  min-width: 0;
+}
+.applicant-info h2 {
+  font-size: 18px;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+.organizer-application p {
+  margin: 4px 0;
+}
+.application-status {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #edf2e5;
+  font-size: 12px;
+}
+.organizer-application .application-history {
+  margin: 10px 0;
+}
+.application-decision {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #ecf0e7;
+}
+.application-decision textarea {
+  padding: 8px 10px;
+  font-weight: 500;
+}
+.application-decision .muted {
+  font-size: 12px;
+}
+.application-decision .actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+.application-decision button {
+  padding: 8px 14px;
+  font-size: 13px;
+  border-radius: 8px;
+}
 @media (max-width: 700px) {
   main {
     padding: 25px 18px 50px;

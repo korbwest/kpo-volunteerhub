@@ -49,13 +49,13 @@ function DecisionCard({
     }
   }
   return (
-    <article className="panel application-item">
-      <div className="section-heading">
-        <div>
-          <Avatar
-            src={application.volunteer.avatar_url}
-            name={application.volunteer.name}
-          />
+    <article className="panel organizer-application">
+      <div className="applicant-heading">
+        <Avatar
+          src={application.volunteer.avatar_url}
+          name={application.volunteer.name}
+        />
+        <div className="applicant-info">
           <h2>
             <Link to={`/volunteers/${application.volunteer.id}`}>
               {application.volunteer.name}
@@ -65,7 +65,9 @@ function DecisionCard({
             {application.volunteer.city || "Город не указан"}
           </p>
         </div>
-        <strong>{applicationStatuses[application.status]}</strong>
+        <strong className="application-status">
+          {applicationStatuses[application.status]}
+        </strong>
       </div>
       <p>
         Проект:{" "}
@@ -79,11 +81,11 @@ function DecisionCard({
       <ApplicationHistory events={application.history} />
       {application.status === "PENDING" &&
         application.project.status === "PUBLISHED" && (
-          <div>
+          <div className="application-decision">
             <label>
               Комментарий к решению
               <textarea
-                rows={3}
+                rows={2}
                 maxLength={2000}
                 required
                 value={comment}
@@ -192,7 +194,7 @@ function ApplicationList({ projectId }: { projectId?: string }) {
       {data && <p className="muted">Найдено заявок: {data.total}</p>}
       {data &&
         (data.items.length ? (
-          <div className="application-list">
+          <div className="organizer-application-list">
             {data.items.map((application) => (
               <DecisionCard
                 key={`${application.id}-${application.status}`}
