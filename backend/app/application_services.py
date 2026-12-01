@@ -34,9 +34,21 @@ def active_count(db: Session, user_id: int) -> int:
     )
 
 
-def serialize_applications(db: Session, applications: list[Application]) -> list[dict]:
+def serialize_applications(
+    db: Session, applications: list[Application], *, include_volunteer: bool = False
+) -> list[dict]:
     if not applications:
         return []
+    volunteers = (
+        {
+            user.id: user
+            for user in db.scalars(
+                select(User).where(User.id.in_({item.volunteer_id for item in applications}))
+            )
+        }
+        if include_volunteer
+        else {}
+    )
     projects = {
         project.id: project
         for project in db.scalars(
@@ -55,6 +67,7 @@ def serialize_applications(db: Session, applications: list[Application]) -> list
                 "from_status": event.from_status,
                 "to_status": event.to_status,
                 "points_delta": event.points_delta,
+                "comment": event.comment,
                 "created_at": as_utc(event.created_at),
             }
         )
@@ -76,4 +89,12 @@ def serialize_applications(db: Session, applications: list[Application]) -> list
                 },
             }
         )
+        if include_volunteer:
+            volunteer = volunteers[item.volunteer_id]
+            result[-1]["volunteer"] = {
+                "id": volunteer.id,
+                "name": volunteer.name,
+                "avatar_url": volunteer.avatar_url,
+                "city": volunteer.city,
+            }
     return result

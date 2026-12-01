@@ -69,7 +69,10 @@ function ManageList() {
                     {new Date(project.starts_at).toLocaleDateString("ru-RU")}
                   </p>
                 </div>
-                <Link to={`/manage/${project.id}`}>Открыть</Link>
+                <div className="actions">
+                  <Link to={`/manage/${project.id}`}>Открыть</Link>
+                  <Link to={`/manage/${project.id}/applications`}>Заявки</Link>
+                </div>
               </article>
             ))}
           </div>
@@ -328,7 +331,12 @@ function ProjectForm({ project }: { project?: Project }) {
             </div>
           )}
           {current && (
-            <Link to={`/projects/${current.id}`}>Посмотреть карточку</Link>
+            <div className="actions">
+              <Link to={`/projects/${current.id}`}>Посмотреть карточку</Link>
+              <Link to={`/manage/${current.id}/applications`}>
+                Заявки волонтёров
+              </Link>
+            </div>
           )}
         </aside>
       </div>

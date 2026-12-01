@@ -6,6 +6,8 @@ import Auth from "./pages/Auth";
 import { Catalog, OrganizationDetail, ProjectDetail } from "./pages/Catalog";
 import { Editor, Manage } from "./pages/Manage";
 import Profile from "./pages/Profile";
+import OrganizerApplications from "./pages/OrganizerApplications";
+import VolunteerProfile from "./pages/VolunteerProfile";
 import { useSession } from "./session";
 
 export default function App() {
@@ -38,7 +40,12 @@ export default function App() {
             </NavLink>
             <NavLink to="/organizations">Организации</NavLink>
             {user?.role === "ORGANIZER" && (
-              <NavLink to="/manage">Мои проекты</NavLink>
+              <>
+                <NavLink to="/manage" end>
+                  Мои проекты
+                </NavLink>
+                <NavLink to="/manage/applications">Заявки</NavLink>
+              </>
             )}
           </nav>
           <div className="account">
@@ -76,6 +83,15 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/manage" element={<Manage />} />
           <Route path="/manage/new" element={<Editor />} />
+          <Route
+            path="/manage/applications"
+            element={<OrganizerApplications />}
+          />
+          <Route
+            path="/manage/:id/applications"
+            element={<OrganizerApplications />}
+          />
+          <Route path="/volunteers/:id" element={<VolunteerProfile />} />
           <Route path="/manage/:id" element={<Editor />} />
           <Route
             path="*"

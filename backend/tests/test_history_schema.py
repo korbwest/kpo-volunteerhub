@@ -6,7 +6,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, delete, event, select
+from sqlalchemy import create_engine, delete, event, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from test_projects import payload
@@ -42,6 +42,9 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
     with Session(engine) as db:
         db.add(Application(project_id=project_id, volunteer_id=volunteer_id, status="APPROVED"))
         db.commit()
+    command.upgrade(config, "0003")
+    with engine.connect() as connection:
+        previous_event_id = connection.scalar(text("SELECT id FROM application_events"))
     command.upgrade(config, "head")
     with engine.connect() as connection:
         assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
@@ -50,11 +53,15 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
         application = db.scalar(select(Application))
         assert application.created_at is not None
         initial_event = db.scalar(select(ApplicationEvent))
+        assert initial_event.id == previous_event_id
+        assert initial_event.comment == ""
         assert initial_event.application_id == application.id
         assert initial_event.from_status is None
         assert initial_event.to_status == "APPROVED"
         assert initial_event.points_delta == 0
         assert initial_event.created_at == application.created_at
+        initial_event.comment = "Существующая история сохранена"
+        db.commit()
         for statement in (
             delete(Project).where(Project.id == project_id),
             delete(User).where(User.id == volunteer_id),
@@ -77,6 +84,11 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
         with pytest.raises(IntegrityError):
             db.commit()
         db.rollback()
+    command.downgrade(config, "0003")
+    with engine.connect() as connection:
+        assert connection.scalar(text("SELECT to_status FROM application_events")) == "APPROVED"
+        assert connection.scalar(text("SELECT id FROM application_events")) == previous_event_id
+    command.upgrade(config, "head")
     command.downgrade(config, "0002")
     with Session(engine) as db:
         assert db.scalar(select(Application)).status == "APPROVED"

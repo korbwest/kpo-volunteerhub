@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, errorMessage } from "./api";
+import { ApplicationHistory } from "./ApplicationHistory";
 import { Empty, Feedback, Pager, useResource } from "./components";
 import {
   applicationStatuses,
@@ -40,18 +41,7 @@ function ApplicationDetails({
       <p className="muted">
         Подана: {new Date(application.created_at).toLocaleString("ru-RU")}
       </p>
-      {application.history.length > 0 && (
-        <ul className="application-history" aria-label="История заявки">
-          {application.history.map((event) => (
-            <li key={event.id}>
-              {new Date(event.created_at).toLocaleString("ru-RU")} —{" "}
-              {applicationStatuses[event.to_status]}
-              {event.points_delta < 0 &&
-                ` · штраф: ${event.points_delta} балл(ов)`}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ApplicationHistory events={application.history} />
       {application.status === "CANCELLED" ||
       application.status === "REJECTED" ? (
         <p className="muted">Повторная подача на этот проект недоступна.</p>
