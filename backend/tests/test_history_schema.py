@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from test_projects import payload
 
 from app.db import Base
-from app.models import Application, ApplicationEvent, Project, User
+from app.models import Application, ApplicationEvent, Notification, Project, User
 
 
 def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, monkeypatch):
@@ -63,7 +63,18 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
         assert initial_event.created_at == application.created_at
         initial_event.comment = "Существующая история сохранена"
         initial_event.rating = 9
+        db.add(
+            Notification(
+                event_id=initial_event.id,
+                user_id=volunteer_id,
+                project_id=project_id,
+                title="Сохранённое уведомление",
+                body="Решение",
+                email="v@example.com",
+            )
+        )
         db.commit()
+        assert db.scalar(select(Notification)).sent_at is None
         initial_event.rating = 11
         with pytest.raises(IntegrityError):
             db.commit()
