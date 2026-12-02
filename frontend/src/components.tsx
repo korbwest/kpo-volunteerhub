@@ -1,18 +1,21 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, errorMessage } from "./api";
 import { categories, units, type Project } from "./types";
 
-export function useResource<T>(path: string) {
+export function useResource<T>(path: string, preserveOnReload = false) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const previousPath = useRef(path);
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
-    setData(null);
+    if (!preserveOnReload || previousPath.current !== path) setData(null);
+    previousPath.current = path;
     api<T>(path)
       .then((value) => {
         if (active) setData(value);
@@ -26,12 +29,12 @@ export function useResource<T>(path: string) {
     return () => {
       active = false;
     };
-  }, [path, revision]);
+  }, [path, revision, preserveOnReload]);
   return {
     data,
     error,
     loading,
-    reload: () => setRevision((value) => value + 1),
+    reload,
   };
 }
 export function Feedback({

@@ -77,6 +77,8 @@ test("reports loading error without inventing statistics", async () => {
 test("profile refreshes achievements after cancelling completed participation", async () => {
   let cancelled = false;
   vi.mocked(api).mockImplementation(async (path, options) => {
+    if (path.startsWith("/my/notifications"))
+      return { items: [], total: 0, unread_count: 0, page: 1, page_size: 5 };
     if (options?.method === "POST") {
       cancelled = true;
       return {};
