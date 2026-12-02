@@ -156,8 +156,8 @@ export function MyApplications({ onChange }: { onChange?: () => void } = {}) {
     `/my/applications?page=${page}${status ? `&status=${status}` : ""}`,
   );
   return (
-    <section className="panel" aria-label="Мои заявки">
-      <h2>Мои заявки</h2>
+    <section className="panel my-applications" aria-label="Мои заявки">
+      <h2>Заявки и история участий</h2>
       {data && (
         <p className="muted">
           Активные заявки: {data.active_count} из {data.limit}

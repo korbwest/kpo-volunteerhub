@@ -122,6 +122,12 @@ test("profile refreshes achievements after cancelling completed participation", 
     </MemoryRouter>,
   );
   expect(await screen.findByText("Проросток")).toBeVisible();
+  expect(
+    screen.getByText("Редактировать профиль").closest("details"),
+  ).not.toHaveAttribute("open");
+  expect(
+    screen.getByRole("heading", { name: "Заявки и история участий" }),
+  ).toBeVisible();
   await userEvent.click(
     await screen.findByRole("button", { name: "Отменить заявку" }),
   );
@@ -130,6 +136,53 @@ test("profile refreshes achievements after cancelling completed participation", 
   );
   expect(await screen.findByText("Семечко")).toBeVisible();
   expect(screen.getByText("Пока нет оценок")).toBeVisible();
+});
+
+test("profile editor can be expanded and saved", async () => {
+  vi.mocked(api).mockImplementation(async (path, options) => {
+    if (options?.method === "PATCH")
+      return { id: 1, name: "Анна", role: "VOLUNTEER" };
+    if (path === "/my/statistics")
+      return {
+        points: 0,
+        completed_count: 0,
+        average_rating: null,
+        rank: null,
+        rated_volunteers: 0,
+        grade: 1,
+        grade_name: "Семечко",
+      };
+    return {
+      items: [],
+      total: 0,
+      unread_count: 0,
+      page: 1,
+      page_size: 12,
+      active_count: 0,
+      limit: 10,
+    };
+  });
+  render(
+    <MemoryRouter>
+      <Profile />
+    </MemoryRouter>,
+  );
+  await userEvent.click(screen.getByText("Редактировать профиль"));
+  expect(
+    screen.getByText("Редактировать профиль").closest("details"),
+  ).toHaveAttribute("open");
+  await userEvent.type(screen.getByLabelText("Город"), "Ульяновск");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Сохранить изменения" }),
+  );
+  expect(await screen.findByText("Профиль сохранён")).toBeVisible();
+  expect(api).toHaveBeenCalledWith(
+    "/profile",
+    expect.objectContaining({
+      method: "PATCH",
+      body: expect.stringContaining("Ульяновск"),
+    }),
+  );
 });
 
 test("history distinguishes reward reversal from penalty and retains rating", () => {
