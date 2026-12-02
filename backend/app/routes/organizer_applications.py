@@ -4,9 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.application_services import lock_volunteer, serialize_applications
+from app.application_services import as_utc, lock_volunteer, serialize_applications
 from app.models import Application, ApplicationEvent, Project, User
-from app.schemas import ApplicationDecision, ApplicationStatus
+from app.rating_services import CATEGORY_POINTS
+from app.schemas import ApplicationCompletion, ApplicationDecision, ApplicationStatus
 from app.security import csrf_guard, get_db, organizer
 
 router = APIRouter(tags=["organizer applications"])
@@ -127,5 +128,62 @@ def decide(
         )
     )
     application.status = data.status
+    db.commit()
+    return serialize_applications(db, [application], include_volunteer=True)[0]
+
+
+@router.post("/applications/{application_id}/complete", dependencies=[Depends(csrf_guard)])
+def complete(
+    application_id: int,
+    data: ApplicationCompletion,
+    user: User = Depends(organizer),
+    db: Session = Depends(get_db),
+):
+    reference = db.execute(
+        select(Application.volunteer_id, Application.project_id)
+        .join(Project)
+        .where(Application.id == application_id, Project.owner_id == user.id)
+    ).first()
+    if reference is None:
+        raise HTTPException(404, "Заявка не найдена")
+    lock_volunteer(db, reference.volunteer_id)
+    project = db.scalar(select(Project).where(Project.id == reference.project_id).with_for_update())
+    if project is None or project.owner_id != user.id:
+        raise HTTPException(404, "Заявка не найдена")
+    application = db.scalar(
+        select(Application).where(Application.id == application_id).with_for_update()
+    )
+    if application.status == "COMPLETED":
+        last_event = db.scalar(
+            select(ApplicationEvent)
+            .where(ApplicationEvent.application_id == application_id)
+            .order_by(ApplicationEvent.id.desc())
+            .limit(1)
+        )
+        if (
+            last_event is not None
+            and last_event.from_status == "APPROVED"
+            and last_event.to_status == "COMPLETED"
+            and last_event.rating == data.rating
+            and last_event.comment == data.comment
+        ):
+            return serialize_applications(db, [application], include_volunteer=True)[0]
+    if application.status != "APPROVED":
+        raise HTTPException(409, "Завершить можно только одобренное участие. Обновите список")
+    now = datetime.now(UTC)
+    if project.status != "PUBLISHED" or as_utc(project.starts_at) > now:
+        raise HTTPException(409, "Завершение доступно после начала опубликованного проекта")
+    db.add(
+        ApplicationEvent(
+            application_id=application.id,
+            from_status="APPROVED",
+            to_status="COMPLETED",
+            rating=data.rating,
+            comment=data.comment,
+            points_delta=CATEGORY_POINTS[project.category],
+            created_at=now,
+        )
+    )
+    application.status = "COMPLETED"
     db.commit()
     return serialize_applications(db, [application], include_volunteer=True)[0]

@@ -49,6 +49,51 @@ beforeEach(() => {
   vi.mocked(api).mockReset();
 });
 
+test("requires a rating to complete approved participation", async () => {
+  let completed = false;
+  vi.mocked(api).mockImplementation(async (_path, options) => {
+    if (options?.method === "POST") {
+      completed = true;
+      return {};
+    }
+    return listing([
+      {
+        ...application,
+        status: completed ? "COMPLETED" : "APPROVED",
+        project: { ...application.project, starts_at: "2020-01-01T00:00:00Z" },
+      },
+    ]);
+  });
+  mount();
+  const button = await screen.findByRole("button", {
+    name: "Подтвердить выполнение",
+  });
+  expect(button).toBeDisabled();
+  await userEvent.selectOptions(screen.getByLabelText("Оценка волонтёру"), "9");
+  await userEvent.click(button);
+  expect(api).toHaveBeenCalledWith("/applications/8/complete", {
+    method: "POST",
+    body: JSON.stringify({ rating: 9, comment: "" }),
+  });
+  expect(
+    await screen.findByText("Участие завершено", { selector: "strong" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Подтвердить выполнение" }),
+  ).not.toBeInTheDocument();
+});
+
+test("does not offer completion before project start", async () => {
+  vi.mocked(api).mockResolvedValue(
+    listing([{ ...application, status: "APPROVED" }]),
+  );
+  mount();
+  await screen.findByText("Одобрена", { selector: "strong" });
+  expect(
+    screen.queryByRole("button", { name: "Подтвердить выполнение" }),
+  ).not.toBeInTheDocument();
+});
+
 function mount(path = "/manage/applications") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -262,6 +307,7 @@ test("shows the organizer comment in volunteer history as text", async () => {
             from_status: "PENDING",
             to_status: "REJECTED",
             points_delta: 0,
+            rating: null,
             created_at: "2026-12-01T10:00:00Z",
             comment: "Нужен опыт <script>alert(1)</script>",
           },

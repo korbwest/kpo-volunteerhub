@@ -573,6 +573,31 @@ footer span {
   display: grid;
   gap: 12px;
 }
+.statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.statistics-grid dd {
+  margin: 4px 0;
+  font-size: 20px;
+}
+.volunteer-statistics .muted {
+  margin-bottom: 0;
+}
+.completion-fields {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.completion-fields > label {
+  flex: 1 1 200px;
+}
+.completion-fields > label:first-child {
+  flex: 0 1 200px;
+}
 .organizer-application {
   padding: 20px 24px;
   min-width: 0;

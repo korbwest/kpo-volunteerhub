@@ -55,13 +55,19 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
         initial_event = db.scalar(select(ApplicationEvent))
         assert initial_event.id == previous_event_id
         assert initial_event.comment == ""
+        assert initial_event.rating is None
         assert initial_event.application_id == application.id
         assert initial_event.from_status is None
         assert initial_event.to_status == "APPROVED"
         assert initial_event.points_delta == 0
         assert initial_event.created_at == application.created_at
         initial_event.comment = "Существующая история сохранена"
+        initial_event.rating = 9
         db.commit()
+        initial_event.rating = 11
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
         for statement in (
             delete(Project).where(Project.id == project_id),
             delete(User).where(User.id == volunteer_id),
@@ -84,6 +90,15 @@ def test_history_migration_preserves_data_and_enforces_constraints(tmp_path, mon
         with pytest.raises(IntegrityError):
             db.commit()
         db.rollback()
+    command.downgrade(config, "0004")
+    with engine.connect() as connection:
+        assert (
+            connection.scalar(text("SELECT comment FROM application_events"))
+            == "Существующая история сохранена"
+        )
+    command.upgrade(config, "head")
+    with Session(engine) as db:
+        assert db.scalar(select(ApplicationEvent)).rating is None
     command.downgrade(config, "0003")
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT to_status FROM application_events")) == "APPROVED"

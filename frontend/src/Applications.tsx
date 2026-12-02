@@ -149,7 +149,7 @@ export function ProjectApplications({ project }: { project: Project }) {
   );
 }
 
-export function MyApplications() {
+export function MyApplications({ onChange }: { onChange?: () => void } = {}) {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const { data, error, loading, reload } = useResource<ApplicationPage>(
@@ -199,6 +199,7 @@ export function MyApplications() {
                   onChange={() => {
                     setPage(1);
                     reload();
+                    onChange?.();
                   }}
                 />
               </article>

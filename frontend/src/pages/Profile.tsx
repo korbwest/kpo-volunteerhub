@@ -6,12 +6,14 @@ import { MyApplications } from "../Applications";
 import { useSession } from "../session";
 import type { User } from "../types";
 import { Avatar } from "../Avatar";
+import { VolunteerStatistics } from "../VolunteerStatistics";
 
 export default function Profile() {
   const { user, loading, update } = useSession();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [statisticsRevision, setStatisticsRevision] = useState(0);
   if (loading) return <Feedback loading />;
   if (!user) return <Navigate to="/login" replace />;
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -41,6 +43,9 @@ export default function Profile() {
       <p className="muted">
         {user.role === "ORGANIZER" ? "Организатор" : "Волонтёр"} · {user.email}
       </p>
+      {user.role === "VOLUNTEER" && (
+        <VolunteerStatistics key={`${user.id}-${statisticsRevision}`} />
+      )}
       <div className="detail-grid">
         <section className="panel">
           <Avatar
@@ -136,7 +141,10 @@ export default function Profile() {
               </Link>
             </section>
           ) : (
-            <MyApplications key={user.id} />
+            <MyApplications
+              key={user.id}
+              onChange={() => setStatisticsRevision((value) => value + 1)}
+            />
           )}
         </aside>
       </div>

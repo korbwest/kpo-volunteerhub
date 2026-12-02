@@ -27,6 +27,11 @@ class ApplicationDecision(Schema):
     comment: str = Field(min_length=1, max_length=2000)
 
 
+class ApplicationCompletion(Schema):
+    rating: int = Field(strict=True, ge=1, le=10)
+    comment: str = Field(default="", max_length=2000)
+
+
 class Credentials(Schema):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
