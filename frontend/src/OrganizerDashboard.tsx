@@ -50,12 +50,18 @@ export function OrganizerDashboard() {
               <dd>{data.completed_count}</dd>
             </div>
           </dl>
-          <p className="muted">
-            Участники — волонтёры с одобренным или завершённым участием. Один
-            человек в нескольких проектах учитывается один раз. Архивные проекты
-            входят в статистику.
-          </p>
-          <div className="dashboard-links">
+          <details className="dashboard-explanation">
+            <summary>Как считаются показатели</summary>
+            <p className="muted">
+              Участники — волонтёры с одобренным или завершённым участием. Один
+              человек в нескольких проектах учитывается один раз. Архивные
+              проекты входят в статистику.
+            </p>
+          </details>
+          <div
+            className="dashboard-links dashboard-statuses"
+            aria-label="Проекты по статусам"
+          >
             <Link to="/manage?status=DRAFT">
               Черновики: {data.projects_by_status.DRAFT}
             </Link>
@@ -67,8 +73,11 @@ export function OrganizerDashboard() {
             </Link>
           </div>
           {data.recent_projects.length ? (
-            <>
-              <h3>Последние созданные проекты</h3>
+            <details className="dashboard-recent">
+              <summary>
+                Последние созданные проекты{" "}
+                <span className="muted">({data.recent_projects.length})</span>
+              </summary>
               <div className="project-list">
                 {data.recent_projects.map((project) => (
                   <article className="dashboard-project" key={project.id}>
@@ -90,13 +99,13 @@ export function OrganizerDashboard() {
                   </article>
                 ))}
               </div>
-            </>
+            </details>
           ) : (
             <p className="muted">У вас пока нет проектов</p>
           )}
         </>
       )}
-      <div className="dashboard-links">
+      <div className="dashboard-links dashboard-actions">
         <Link className="button" to="/manage/new">
           Создать проект
         </Link>

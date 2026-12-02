@@ -46,6 +46,7 @@ test("shows statistics and links to projects and their applications", async () =
     "href",
     "/manage?status=PUBLISHED",
   );
+  await userEvent.click(screen.getByText("Последние созданные проекты"));
   expect(screen.getByRole("link", { name: "Помощь приюту" })).toHaveAttribute(
     "href",
     "/manage/9",
