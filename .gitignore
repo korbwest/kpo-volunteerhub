@@ -9,6 +9,8 @@ __pycache__/
 .coverage
 reports/
 node_modules/
+playwright-report/
+test-results/
 dist/
 coverage/
 *.egg-info/

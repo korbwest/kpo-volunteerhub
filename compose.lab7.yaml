@@ -1,0 +1,51 @@
+name: volunteerhub-lab7
+services:
+  unit-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test-only-password
+      POSTGRES_DB: volunteering_test
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U test -d volunteering_test]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  e2e-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test-only-password
+      POSTGRES_DB: volunteering_e2e_test
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U test -d volunteering_e2e_test]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  mailpit:
+    image: axllent/mailpit:v1.24.2
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab7
+    init: true
+    shm_size: 1gb
+    depends_on:
+      unit-db:
+        condition: service_healthy
+      e2e-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      CI: 'true'
+      TEST_DATABASE_URL: postgresql+psycopg://test:test-only-password@unit-db/volunteering_test
+      DATABASE_URL: postgresql+psycopg://test:test-only-password@unit-db/volunteering_test
+      E2E_DATABASE_URL: postgresql+psycopg://test:test-only-password@e2e-db/volunteering_e2e_test
+      E2E_SMTP_HOST: mailpit
+      E2E_MAILPIT_URL: http://mailpit:8025
+      LAB7_COMMIT: ${LAB7_COMMIT:-unknown}
+    volumes:
+      - ./reports:/workspace/reports

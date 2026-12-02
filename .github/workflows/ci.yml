@@ -148,9 +148,49 @@ jobs:
           FORMAT: ${{ steps.format.outcome }}
           TESTS: ${{ steps.tests.outcome }}
         run: test "$LINT" = success && test "$FORMAT" = success && test "$TESTS" = success
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: volunteering_e2e_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test -d volunteering_e2e_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      mailpit:
+        image: axllent/mailpit:v1.24.2
+        ports: ['1025:1025', '8025:8025']
+    env:
+      E2E_DATABASE_URL: postgresql+psycopg://test:test-only-password@localhost:5432/volunteering_e2e_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install --no-cache-dir -c backend/requirements-dev.lock.txt -e './backend[dev]'
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-reports
+          path: reports/e2e
+          retention-days: 14
   metrics:
     if: always()
-    needs: [backend, frontend]
+    needs: [backend, frontend, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -169,6 +209,11 @@ jobs:
         with:
           name: frontend-reports
           path: reports/frontend
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: e2e-reports
+          path: reports/e2e
       - name: HTML test results
         if: always()
         run: python scripts/html_report.py
@@ -195,7 +240,7 @@ jobs:
           cat reports/metrics.json >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
   build:
-    needs: [commits, backend, frontend, metrics]
+    needs: [commits, backend, frontend, e2e, metrics]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
