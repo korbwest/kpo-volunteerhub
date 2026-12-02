@@ -40,5 +40,27 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+  mail-worker:
+    profiles: [mail]
+    build:
+      context: ./backend
+      target: runtime
+    command: [python, -m, app.mail_worker]
+    environment:
+      DB_HOST: db
+      DB_NAME: volunteering
+      DB_USER: volunteering
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      SMTP_HOST: ${SMTP_HOST:-smtp.mail.ru}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_MODE: ${SMTP_MODE:-ssl}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TIMEOUT: ${SMTP_TIMEOUT:-15}
+    depends_on:
+      backend:
+        condition: service_healthy
 volumes:
   postgres_data:

@@ -7,6 +7,7 @@ import { useSession } from "../session";
 import type { User } from "../types";
 import { Avatar } from "../Avatar";
 import { VolunteerStatistics } from "../VolunteerStatistics";
+import { Notifications } from "../Notifications";
 
 export default function Profile() {
   const { user, loading, update } = useSession();
@@ -46,6 +47,7 @@ export default function Profile() {
       {user.role === "VOLUNTEER" && (
         <VolunteerStatistics key={`${user.id}-${statisticsRevision}`} />
       )}
+      {user.role === "VOLUNTEER" && <Notifications key={user.id} />}
       <div className="detail-grid">
         <section className="panel">
           <Avatar

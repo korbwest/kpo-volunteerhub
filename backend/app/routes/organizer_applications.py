@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.application_services import as_utc, lock_volunteer, serialize_applications
 from app.models import Application, ApplicationEvent, Project, User
+from app.notification_services import notify_volunteer
 from app.rating_services import CATEGORY_POINTS
 from app.schemas import ApplicationCompletion, ApplicationDecision, ApplicationStatus
 from app.security import csrf_guard, get_db, organizer
@@ -117,17 +118,17 @@ def decide(
         raise HTTPException(409, "Заявка уже обработана или отменена. Обновите список")
     if project.status != "PUBLISHED":
         raise HTTPException(409, "Рассмотрение заявок доступно только для опубликованного проекта")
-    db.add(
-        ApplicationEvent(
-            application_id=application.id,
-            from_status="PENDING",
-            to_status=data.status,
-            points_delta=0,
-            comment=data.comment,
-            created_at=datetime.now(UTC),
-        )
+    event = ApplicationEvent(
+        application_id=application.id,
+        from_status="PENDING",
+        to_status=data.status,
+        points_delta=0,
+        comment=data.comment,
+        created_at=datetime.now(UTC),
     )
+    db.add(event)
     application.status = data.status
+    notify_volunteer(db, application, project, event)
     db.commit()
     return serialize_applications(db, [application], include_volunteer=True)[0]
 
@@ -173,17 +174,17 @@ def complete(
     now = datetime.now(UTC)
     if project.status != "PUBLISHED" or as_utc(project.starts_at) > now:
         raise HTTPException(409, "Завершение доступно после начала опубликованного проекта")
-    db.add(
-        ApplicationEvent(
-            application_id=application.id,
-            from_status="APPROVED",
-            to_status="COMPLETED",
-            rating=data.rating,
-            comment=data.comment,
-            points_delta=CATEGORY_POINTS[project.category],
-            created_at=now,
-        )
+    event = ApplicationEvent(
+        application_id=application.id,
+        from_status="APPROVED",
+        to_status="COMPLETED",
+        rating=data.rating,
+        comment=data.comment,
+        points_delta=CATEGORY_POINTS[project.category],
+        created_at=now,
     )
+    db.add(event)
     application.status = "COMPLETED"
+    notify_volunteer(db, application, project, event)
     db.commit()
     return serialize_applications(db, [application], include_volunteer=True)[0]

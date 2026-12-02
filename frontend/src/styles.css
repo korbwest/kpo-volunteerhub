@@ -573,6 +573,45 @@ footer span {
   display: grid;
   gap: 12px;
 }
+.notifications {
+  margin-top: 20px;
+}
+.notification-heading,
+.notification-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.notification-heading h2 {
+  margin: 0;
+}
+.notification-filter {
+  flex-direction: row;
+  align-items: center;
+  margin: 12px 0;
+}
+.notification-filter input {
+  width: 18px;
+  height: 18px;
+}
+.notification-item {
+  padding: 14px 16px;
+  border-top: 1px solid #e4e8de;
+  overflow-wrap: anywhere;
+}
+.notification-item.unread {
+  background: #f5f8ef;
+  border-left: 3px solid #769760;
+}
+.notification-item h3,
+.notification-item p {
+  margin: 4px 0 8px;
+}
+.notification-actions button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
 .statistics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
