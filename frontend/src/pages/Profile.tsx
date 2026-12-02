@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, Link } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { api, errorMessage } from "../api";
 import { Feedback } from "../components";
 import { MyApplications } from "../Applications";
@@ -8,6 +8,7 @@ import type { User } from "../types";
 import { Avatar } from "../Avatar";
 import { VolunteerStatistics } from "../VolunteerStatistics";
 import { Notifications } from "../Notifications";
+import { OrganizerDashboard } from "../OrganizerDashboard";
 
 export default function Profile() {
   const { user, loading, update } = useSession();
@@ -47,109 +48,102 @@ export default function Profile() {
       {user.role === "VOLUNTEER" && (
         <VolunteerStatistics key={`${user.id}-${statisticsRevision}`} />
       )}
-      {user.role === "VOLUNTEER" && <Notifications key={user.id} />}
-      <div className="detail-grid">
-        <section className="panel">
-          <Avatar
-            src={user.avatar_url}
-            name={
-              user.role === "ORGANIZER"
-                ? user.organization_name || user.name
-                : user.name
-            }
+      {user.role === "ORGANIZER" ? (
+        <OrganizerDashboard key={`organizer-${user.id}`} />
+      ) : (
+        <>
+          <MyApplications
+            key={`applications-${user.id}`}
+            onChange={() => setStatisticsRevision((value) => value + 1)}
           />
-          <h2>Мой профиль</h2>
-          <form onSubmit={save}>
+          <Notifications key={`notifications-${user.id}`} />
+        </>
+      )}
+      <details className="panel profile-editor" key={`editor-${user.id}`}>
+        <summary>Редактировать профиль</summary>
+        <Avatar
+          src={user.avatar_url}
+          name={
+            user.role === "ORGANIZER"
+              ? user.organization_name || user.name
+              : user.name
+          }
+        />
+        <h2>Мой профиль</h2>
+        <form onSubmit={save}>
+          <label>
+            Имя
+            <input
+              name="name"
+              defaultValue={user.name}
+              required
+              maxLength={100}
+            />
+          </label>
+          {user.role === "ORGANIZER" && (
             <label>
-              Имя
+              Название организации
               <input
-                name="name"
-                defaultValue={user.name}
+                name="organization_name"
+                defaultValue={user.organization_name || ""}
                 required
-                maxLength={100}
+                maxLength={160}
               />
             </label>
-            {user.role === "ORGANIZER" && (
+          )}
+          <label>
+            Город
+            <input name="city" defaultValue={user.city} maxLength={100} />
+          </label>
+          <label>
+            {user.role === "ORGANIZER" ? "Об организации" : "О себе"}
+            <textarea
+              name="description"
+              defaultValue={user.description}
+              maxLength={5000}
+              rows={5}
+            />
+          </label>
+          {user.role === "VOLUNTEER" && (
+            <>
               <label>
-                Название организации
+                Навыки
                 <input
-                  name="organization_name"
-                  defaultValue={user.organization_name || ""}
-                  required
-                  maxLength={160}
+                  name="skills"
+                  defaultValue={user.skills}
+                  maxLength={1000}
                 />
               </label>
-            )}
-            <label>
-              Город
-              <input name="city" defaultValue={user.city} maxLength={100} />
-            </label>
-            <label>
-              {user.role === "ORGANIZER" ? "Об организации" : "О себе"}
-              <textarea
-                name="description"
-                defaultValue={user.description}
-                maxLength={5000}
-                rows={5}
-              />
-            </label>
-            {user.role === "VOLUNTEER" && (
-              <>
-                <label>
-                  Навыки
-                  <input
-                    name="skills"
-                    defaultValue={user.skills}
-                    maxLength={1000}
-                  />
-                </label>
-                <label>
-                  Интересы
-                  <input
-                    name="interests"
-                    defaultValue={user.interests}
-                    maxLength={1000}
-                  />
-                </label>
-              </>
-            )}
-            <label>
-              Ссылка на аватар
-              <input
-                type="url"
-                name="avatar_url"
-                defaultValue={user.avatar_url}
-                maxLength={2000}
-              />
-            </label>
-            <Feedback error={error} />
-            {saved && (
-              <p role="status" className="success">
-                Профиль сохранён
-              </p>
-            )}
-            <button disabled={busy}>
-              {busy ? "Сохраняем…" : "Сохранить изменения"}
-            </button>
-          </form>
-        </section>
-        <aside>
-          {user.role === "ORGANIZER" ? (
-            <section className="panel">
-              <h2>Ваши инициативы</h2>
-              <p>Создавайте проекты и управляйте их публикацией.</p>
-              <Link className="button" to="/manage">
-                Мои проекты
-              </Link>
-            </section>
-          ) : (
-            <MyApplications
-              key={user.id}
-              onChange={() => setStatisticsRevision((value) => value + 1)}
-            />
+              <label>
+                Интересы
+                <input
+                  name="interests"
+                  defaultValue={user.interests}
+                  maxLength={1000}
+                />
+              </label>
+            </>
           )}
-        </aside>
-      </div>
+          <label>
+            Ссылка на аватар
+            <input
+              type="url"
+              name="avatar_url"
+              defaultValue={user.avatar_url}
+              maxLength={2000}
+            />
+          </label>
+          <Feedback error={error} />
+          {saved && (
+            <p role="status" className="success">
+              Профиль сохранён
+            </p>
+          )}
+          <button disabled={busy}>
+            {busy ? "Сохраняем…" : "Сохранить изменения"}
+          </button>
+        </form>
+      </details>
     </>
   );
 }

@@ -573,6 +573,151 @@ footer span {
   display: grid;
   gap: 12px;
 }
+.dashboard-heading,
+.dashboard-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.dashboard-heading {
+  margin-bottom: 16px;
+}
+.dashboard-heading h2 {
+  margin: 0;
+}
+.organizer-dashboard .dashboard-heading {
+  justify-content: space-between;
+  gap: 8px;
+}
+.organizer-dashboard .dashboard-heading h2 {
+  font-size: 20px;
+}
+.organizer-dashboard .dashboard-heading button {
+  font-size: 12px;
+}
+.organizer-dashboard .statistics-grid {
+  gap: 8px;
+}
+.organizer-dashboard .statistics-grid > div {
+  padding: 12px 14px;
+  border: 1px solid #e4e8de;
+  border-radius: 10px;
+  background: #f7f9f3;
+}
+.organizer-dashboard .statistics-grid dd {
+  font-size: 24px;
+  line-height: 1.3;
+  margin: 6px 0 0;
+}
+.dashboard-explanation {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #697469;
+}
+.dashboard-explanation p {
+  margin: 8px 0;
+  max-width: 720px;
+}
+.organizer-dashboard summary {
+  cursor: pointer;
+}
+.organizer-dashboard summary:focus-visible {
+  outline: 3px solid #c68b3c;
+  outline-offset: 4px;
+}
+.dashboard-statuses {
+  padding: 14px 0;
+  border-top: 1px solid #e4e8de;
+  font-size: 13px;
+}
+.dashboard-statuses a {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #edf2e5;
+}
+.dashboard-recent {
+  border-top: 1px solid #e4e8de;
+  padding: 14px 0;
+}
+.dashboard-recent > summary {
+  font-size: 14px;
+  font-weight: 700;
+}
+.dashboard-recent[open] > summary {
+  margin-bottom: 12px;
+}
+.organizer-dashboard .dashboard-actions {
+  border-top: 1px solid #e4e8de;
+  padding-top: 14px;
+  margin-top: 0;
+  font-size: 13px;
+}
+.dashboard-links {
+  margin-top: 16px;
+}
+.dashboard-project {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #e4e8de;
+  overflow-wrap: anywhere;
+}
+.dashboard-project > div {
+  min-width: 0;
+}
+.dashboard-project h3,
+.dashboard-project p {
+  margin: 4px 0;
+}
+.dashboard-project .tag {
+  margin: 0;
+}
+.profile-editor,
+.my-applications {
+  margin-top: 20px;
+}
+.profile-editor summary {
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.profile-editor summary:focus-visible {
+  outline: 3px solid #c68b3c;
+  outline-offset: 4px;
+}
+.profile-editor[open] summary {
+  margin-bottom: 24px;
+}
+.profile-editor form {
+  max-width: 760px;
+}
+.my-applications > label {
+  max-width: 320px;
+}
+.my-applications .application-item {
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.my-applications .application-item h3 {
+  margin: 0 0 8px;
+}
+.my-applications .application-details p {
+  margin: 6px 0;
+}
+.my-applications .actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.my-applications .application-details button,
+.dashboard-links .button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
 .notifications {
   margin-top: 20px;
 }

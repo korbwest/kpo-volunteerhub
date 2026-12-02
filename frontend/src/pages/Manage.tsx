@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { api, errorMessage } from "../api";
 import { Empty, Feedback, Pager, useResource } from "../components";
 import { useSession } from "../session";
@@ -10,11 +16,32 @@ export function Manage() {
   if (loading) return <Feedback loading />;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== "ORGANIZER") return <Navigate to="/" replace />;
-  return <ManageList />;
+  return <ManageList key={user.id} />;
 }
 function ManageList() {
+  const [params, setParams] = useSearchParams();
+  const requestedStatus = params.get("status") || "";
+  const status = Object.hasOwn(statuses, requestedStatus)
+    ? requestedStatus
+    : "";
+  return (
+    <FilteredManageList
+      key={status}
+      status={status}
+      onStatus={(value) => {
+        setParams(value ? { status: value } : {});
+      }}
+    />
+  );
+}
+function FilteredManageList({
+  status,
+  onStatus,
+}: {
+  status: string;
+  onStatus: (value: string) => void;
+}) {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("");
   const { data, error, loading } = useResource<Page<Project>>(
     `/my/projects?page=${page}${status ? `&status=${status}` : ""}`,
   );
@@ -35,7 +62,7 @@ function ManageList() {
           <select
             value={status}
             onChange={(e) => {
-              setStatus(e.target.value);
+              onStatus(e.target.value);
               setPage(1);
             }}
           >
@@ -78,8 +105,16 @@ function ManageList() {
           </div>
         ) : (
           <Empty
-            title="Здесь будут ваши проекты"
-            text="Создайте первую инициативу. Она сохранится как черновик."
+            title={
+              status
+                ? "Проектов с таким статусом нет"
+                : "Здесь будут ваши проекты"
+            }
+            text={
+              status
+                ? "Выберите другой статус или создайте новый проект."
+                : "Создайте первую инициативу. Она сохранится как черновик."
+            }
           />
         ))}
       {data && <Pager page={page} total={data.total} onChange={setPage} />}
