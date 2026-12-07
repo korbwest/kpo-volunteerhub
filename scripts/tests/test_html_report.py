@@ -6,6 +6,14 @@ from scripts.html_report import render, section
 
 
 class HtmlReportTests(unittest.TestCase):
+    def test_browser_results_are_included(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "junit.xml"
+            path.write_text('<testsuite><testcase name="browser flow"/></testsuite>', encoding="utf-8")
+            html = render(path, path, path)
+            self.assertIn("E2E", html)
+            self.assertEqual(html.count("browser flow"), 3)
+
     def test_statuses_and_escaped_diagnostics(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "junit.xml"

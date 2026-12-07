@@ -8,6 +8,20 @@ from scripts.metrics import collect
 
 
 class ToolTests(unittest.TestCase):
+    def test_browser_metrics_are_separate_and_missing_coverage_is_unknown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "e2e").mkdir()
+            (root / "e2e/junit.xml").write_text(
+                '<testsuites time="3"><testsuite><testcase/><testcase><skipped/></testcase></testsuite></testsuites>',
+                encoding="utf-8",
+            )
+            result = collect(root, "lab7", "abc")
+            self.assertEqual(result["e2e"]["tests_passed"], 1)
+            self.assertEqual(result["e2e"]["tests_skipped"], 1)
+            self.assertEqual(result["e2e"]["test_duration_seconds"], 3)
+            self.assertIsNone(result["e2e"]["line_coverage_percent"])
+
     def test_conventional_commits(self):
         self.assertTrue(valid_message("feat(auth): add login"))
         self.assertTrue(

@@ -1,4 +1,4 @@
-"""Create a standalone, escaped HTML view of pytest and Vitest JUnit reports."""
+"""Create a standalone, escaped HTML view of pytest, Vitest and Playwright reports."""
 
 import argparse
 from datetime import UTC, datetime
@@ -52,7 +52,7 @@ def section(name, path):
     )
 
 
-def render(backend, frontend):
+def render(backend, frontend, e2e=Path("reports/e2e/junit.xml")):
     generated = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     return '''<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -71,20 +71,21 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-width:700px}
 @media print{body{background:white}main{margin:0;padding:0}tr{break-inside:avoid}}
 </style><main><h1>VolunteerHub — результаты тестов</h1>
 <p class="meta">''' + f"Сформировано: {generated}. Источник: JUnit XML." + '''</p>
-<p>Backend — серверные тесты pytest. Frontend — клиентские тесты Vitest.
+<p>Backend — серверные тесты pytest. Frontend — клиентские тесты Vitest. E2E — браузерные тесты Playwright.
 Для ошибок и пропусков раскройте «Подробности». Время указано для отдельных тестов,
 оно не равно длительности всего запуска CI. Отчёт показывает результаты тестов, а не покрытие кода.</p>
-''' + section("Backend", backend) + section("Frontend", frontend) + "</main></html>"
+''' + section("Backend", backend) + section("Frontend", frontend) + section("E2E — браузер", e2e) + "</main></html>"
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--backend", type=Path, default=Path("reports/backend/junit.xml"))
     parser.add_argument("--frontend", type=Path, default=Path("reports/frontend/junit.xml"))
+    parser.add_argument("--e2e", type=Path, default=Path("reports/e2e/junit.xml"))
     parser.add_argument("--output", type=Path, default=Path("reports/test-results.html"))
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(render(args.backend, args.frontend), encoding="utf-8")
+    args.output.write_text(render(args.backend, args.frontend, args.e2e), encoding="utf-8")
     print(args.output)
 
 

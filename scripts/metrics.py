@@ -43,7 +43,7 @@ def percent(covered, total):
 def collect(root: Path, stage: str, commit: str):
     now = datetime.now(UTC)
     result = {
-        "schema_version": 2,
+        "schema_version": 3,
         "stage": stage,
         "commit": commit,
         "measured_at": now.isoformat(),
@@ -55,7 +55,7 @@ def collect(root: Path, stage: str, commit: str):
             "value": None,
         },
     }
-    for side in ("backend", "frontend"):
+    for side in ("backend", "frontend", "e2e"):
         metrics = dict.fromkeys(FIELDS)
         folder = root / side
         lint_path = folder / ("ruff.json" if side == "backend" else "eslint.json")
@@ -109,6 +109,10 @@ def collect(root: Path, stage: str, commit: str):
         for side in ("backend", "frontend")
         for field in FIELDS
     )
+    result["automated_complete"] = result["automated_complete"] and all(
+        result["e2e"][field] is not None
+        for field in ("tests_passed", "tests_failed", "tests_skipped", "test_duration_seconds")
+    )
     return result
 
 
@@ -117,11 +121,16 @@ def main():
     parser.add_argument("--reports", type=Path, default=Path("reports"))
     parser.add_argument("--stage", required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--skip-history", action="store_true", help="Test container without Git history")
     parser.add_argument("--output", type=Path, default=Path("reports/metrics.json"))
     args = parser.parse_args()
     result = collect(args.reports, args.stage, args.commit)
-    result["commit_frequency"] = collect_frequency(args.commit)
-    result["complete"] = result["automated_complete"]
+    if args.skip_history:
+        result["commit_frequency"]["reason"] = "Git history is not included in the test container"
+        result["automated_metric_groups"] = 4
+    else:
+        result["commit_frequency"] = collect_frequency(args.commit)
+    result["complete"] = result["automated_complete"] and not args.skip_history
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
